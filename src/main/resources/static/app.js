@@ -102,10 +102,61 @@
     return Math.round((parseIso(iso) - parseIso(today)) / 86400000);
   }
 
+  // ---------- Theme (TODO-231) ----------
+  // Colours live in style.css as variables per data-theme; this only picks the theme.
+  // Default is dark and the operating system's setting is deliberately ignored.
+
+  var THEME_KEY = 'ops-theme';
+  var DEFAULT_THEME = 'dark';
+
+  function readStoredTheme(win) {
+    try {
+      var value = win.localStorage.getItem(THEME_KEY);
+      return value === 'light' || value === 'dark' ? value : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function storeTheme(win, theme) {
+    try {
+      win.localStorage.setItem(THEME_KEY, theme);
+    } catch (e) {
+      // Storage blocked or full: the theme still switches, it just is not remembered.
+    }
+  }
+
+  function initTheme(document) {
+    var win = document.defaultView;
+    var button = document.getElementById('theme-toggle');
+    var current = (win && readStoredTheme(win)) || DEFAULT_THEME;
+
+    function apply(theme) {
+      current = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      if (button) {
+        var next = theme === 'dark' ? 'light' : 'dark';
+        button.textContent = next === 'light' ? 'Light theme' : 'Dark theme';
+        button.setAttribute('aria-label', 'Switch to ' + next + ' theme');
+      }
+    }
+
+    apply(current);
+    if (button) {
+      button.addEventListener('click', function () {
+        apply(current === 'dark' ? 'light' : 'dark');
+        if (win) {
+          storeTheme(win, current);
+        }
+      });
+    }
+  }
+
   // ---------- App ----------
 
   function initApp(document, fetchImpl) {
     var api = createApi(fetchImpl);
+    initTheme(document);
 
     var els = {
       status: document.getElementById('status-line'),
